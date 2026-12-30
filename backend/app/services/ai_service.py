@@ -18,6 +18,16 @@ class AIConfigurationError(RuntimeError):
     pass
 
 
+DEPRECATED_GEMINI_MODELS = {"gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"}
+
+
+def normalize_gemini_model(model: str) -> str:
+    cleaned = (model or "").strip()
+    if not cleaned or cleaned in DEPRECATED_GEMINI_MODELS:
+        return DEFAULT_GEMINI_MODEL or "gemini-3.5-flash"
+    return cleaned
+
+
 def resolve_ai_credentials(db: Session, user_id: str) -> Tuple[str, str, str]:
     settings = db.query(UserSettings).filter(UserSettings.user_id == user_id).first()
     provider = (settings.ai_provider if settings else DEFAULT_AI_PROVIDER) or "gemini"
@@ -30,7 +40,7 @@ def resolve_ai_credentials(db: Session, user_id: str) -> Tuple[str, str, str]:
             )
         return "openai", model, key
 
-    model = (settings.gemini_model if settings else DEFAULT_GEMINI_MODEL) or "gemini-3.5-flash"
+    model = normalize_gemini_model(settings.gemini_model if settings else DEFAULT_GEMINI_MODEL)
     key = decrypt_secret(settings.encrypted_gemini_key) if settings and settings.encrypted_gemini_key else ENV_GEMINI_API_KEY
     if not key:
         raise AIConfigurationError(
@@ -80,17 +90,37 @@ def _call_llm_json(provider: str, model: str, api_key: str, system_prompt: str, 
 
     from google import genai
     from google.genai import types
+    from google.genai.errors import ClientError
 
     client = genai.Client(api_key=api_key)
-    resp = client.models.generate_content(
-        model=model,
-        contents=user_prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=system_prompt,
-            response_mime_type="application/json",
-            temperature=0.3,
-        ),
-    )
+    active_model = normalize_gemini_model(model)
+    try:
+        resp = client.models.generate_content(
+            model=active_model,
+            contents=user_prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                response_mime_type="application/json",
+                temperature=0.3,
+            ),
+        )
+    except ClientError as exc:
+        if "404" in str(exc) or "NOT_FOUND" in str(exc):
+            fallback = DEFAULT_GEMINI_MODEL or "gemini-3.5-flash"
+            if active_model != fallback:
+                resp = client.models.generate_content(
+                    model=fallback,
+                    contents=user_prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                        response_mime_type="application/json",
+                        temperature=0.3,
+                    ),
+                )
+            else:
+                raise
+        else:
+            raise
     content = resp.text or "{}"
     return _parse_json_response(content)
 

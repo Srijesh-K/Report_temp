@@ -12,7 +12,7 @@ from app.config import (
 from app.database import get_db
 from app.models import User, UserSettings
 from app.schemas import SettingsOut, SettingsUpdate
-from app.services.ai_service import test_ai_connection
+from app.services.ai_service import normalize_gemini_model, test_ai_connection
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -39,7 +39,7 @@ def _to_settings_out(settings: UserSettings) -> SettingsOut:
     eff_oai = user_oai or ENV_OPENAI_API_KEY
     return SettingsOut(
         ai_provider=settings.ai_provider,
-        gemini_model=settings.gemini_model,
+        gemini_model=normalize_gemini_model(settings.gemini_model),
         openai_model=settings.openai_model,
         has_gemini_key=bool(eff_gem),
         has_openai_key=bool(eff_oai),
@@ -67,7 +67,7 @@ def update_settings(
     if payload.ai_provider in ("gemini", "openai"):
         settings.ai_provider = payload.ai_provider
     if payload.gemini_model is not None and payload.gemini_model.strip():
-        settings.gemini_model = payload.gemini_model.strip()
+        settings.gemini_model = normalize_gemini_model(payload.gemini_model)
     if payload.openai_model is not None and payload.openai_model.strip():
         settings.openai_model = payload.openai_model.strip()
 
@@ -104,7 +104,7 @@ def test_connection(current_user: User = Depends(get_current_user), db: Session 
         model = settings.openai_model
     else:
         key = decrypt_secret(settings.encrypted_gemini_key) or ENV_GEMINI_API_KEY
-        model = settings.gemini_model
+        model = normalize_gemini_model(settings.gemini_model)
 
     if not key:
         raise HTTPException(status_code=400, detail=f"No API key configured for {provider}")
