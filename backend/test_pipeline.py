@@ -180,7 +180,10 @@ def run_tests() -> None:
             )
         assert up_res.status_code == 200, up_res.text
         tpl_id = up_res.json()["id"]
-        assert up_res.json()["page_count"] >= 2
+        tpl_state = client.get(f"/api/templates/{tpl_id}", headers=headers)
+        assert tpl_state.status_code == 200
+        assert tpl_state.json()["page_count"] >= 2
+        assert tpl_state.json()["analysis_status"] == "pending"
 
         # Fetch rendered page image
         pg_res = client.get(f"/api/templates/{tpl_id}/pages/1", headers=headers)

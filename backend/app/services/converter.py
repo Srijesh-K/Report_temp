@@ -142,7 +142,7 @@ def convert_docx_to_pdf(docx_path: Path, output_pdf: Path, fallback_render_fn=No
     )
 
 
-def render_pdf_to_images(pdf_path: Path, output_dir: Path, dpi: int = 140, max_pages: int = 60) -> Tuple[int, List[Path]]:
+def render_pdf_to_images(pdf_path: Path, output_dir: Path, dpi: int = 115, max_pages: int = 60) -> Tuple[int, List[Path]]:
     output_dir.mkdir(parents=True, exist_ok=True)
     for existing in output_dir.glob("page_*.png"):
         try:

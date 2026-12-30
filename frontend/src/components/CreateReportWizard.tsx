@@ -128,14 +128,14 @@ export default function CreateReportWizard({
     setEditSections((c.sections || []).map((s) => ({ ...s })));
   };
 
-  // Poll template analysis while analyzing
+  // Poll template processing or analysis while active
   useEffect(() => {
-    if (!template || template.analysis_status !== "analyzing") return;
+    if (!template || (template.analysis_status !== "analyzing" && template.analysis_status !== "processing")) return;
     const timer = setInterval(async () => {
       try {
         const fresh = await api.getTemplate(template.id);
         setTemplate(fresh);
-        if (fresh.analysis_status !== "analyzing") {
+        if (fresh.analysis_status !== "analyzing" && fresh.analysis_status !== "processing") {
           setEditableTplName(fresh.name);
           setEditableTplSections(fresh.analysis?.sections || []);
           onDataChanged();
@@ -519,19 +519,42 @@ export default function CreateReportWizard({
                     )}
                     <button
                       type="button"
+                      disabled={template.analysis_status === "processing"}
                       onClick={handleStartAnalysis}
-                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
+                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
                     >
-                      <Sparkles className="h-4 w-4" /> Analyze Template
+                      {template.analysis_status === "processing" ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-4 w-4" />
+                      )}
+                      {template.analysis_status === "processing" ? "Rendering Previews..." : "Analyze Template"}
                     </button>
                   </div>
                 </div>
 
-                <DocumentPagePreview
-                  previewUrls={template.preview_urls}
-                  title={`Reference Template Preview (${template.page_count} pages)`}
-                  maxHeightClass="h-[440px]"
-                />
+                {template.analysis_status === "processing" ? (
+                  <div className="flex h-[360px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50/70 p-8 text-center">
+                    <Loader2 className="h-9 w-9 animate-spin text-blue-600" />
+                    <p className="mt-4 text-sm font-bold text-slate-900">{template.analysis_message}</p>
+                    <div className="mt-4 h-2 w-64 overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className="h-full rounded-full bg-blue-600 transition-all duration-500"
+                        style={{ width: `${template.analysis_progress}%` }}
+                      />
+                    </div>
+                  </div>
+                ) : template.analysis_status === "failed" ? (
+                  <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+                    {template.analysis_message}
+                  </div>
+                ) : (
+                  <DocumentPagePreview
+                    previewUrls={template.preview_urls}
+                    title={`Reference Template Preview (${template.page_count} pages)`}
+                    maxHeightClass="h-[440px]"
+                  />
+                )}
               </div>
             ) : (
               <div className="flex h-full min-h-[380px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center">

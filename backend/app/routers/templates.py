@@ -109,44 +109,19 @@ def _run_analysis_job(template_id: str, user_id: str) -> None:
         db.close()
 
 
-@router.post("/upload", response_model=TemplateOut)
-async def upload_template(
-    file: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    filename = file.filename or "template.pdf"
-    ext = Path(filename).suffix.lower()
-    if ext not in ALLOWED_EXTENSIONS:
-        raise HTTPException(status_code=400, detail="Unsupported file format. Please upload PDF, DOCX, or DOC.")
-
-    tpl = Template(
-        user_id=current_user.id,
-        name=Path(filename).stem,
-        original_filename=filename,
-        file_format=ext.lstrip("."),
-        file_path="",
-        analysis_status="pending",
-        analysis_progress=0,
-        analysis_message="Uploaded and ready to analyze",
-    )
-    db.add(tpl)
-    db.flush()
-
-    tpl_dir = TEMPLATES_DIR / tpl.id
-    tpl_dir.mkdir(parents=True, exist_ok=True)
-    orig_path = tpl_dir / f"original{ext}"
-
-    content_bytes = await file.read()
-    if not content_bytes:
-        db.rollback()
-        raise HTTPException(status_code=400, detail="Uploaded file is empty")
-    orig_path.write_bytes(content_bytes)
-
-    tpl.file_path = str(orig_path)
-    tpl.file_size = len(content_bytes)
-
+def _process_uploaded_template_job(template_id: str, user_id: str, ext: str) -> None:
+    db = SessionLocal()
     try:
+        tpl = db.query(Template).filter(Template.id == template_id, Template.user_id == user_id).first()
+        if not tpl:
+            return
+        tpl_dir = TEMPLATES_DIR / tpl.id
+        orig_path = Path(tpl.file_path)
+
+        tpl.analysis_progress = 30
+        tpl.analysis_message = "Converting document and rendering page previews..."
+        db.commit()
+
         if ext == ".doc":
             working_docx = tpl_dir / "converted.docx"
             convert_doc_to_docx(orig_path, working_docx)
@@ -162,26 +137,81 @@ async def upload_template(
         else:
             tpl.preview_pdf_path = str(orig_path)
 
+        tpl.analysis_progress = 75
+        tpl.analysis_message = "Generating page preview images..."
+        db.commit()
+
         preview_dir = PREVIEWS_DIR / "templates" / tpl.id
         page_count, img_paths = render_pdf_to_images(Path(tpl.preview_pdf_path), preview_dir)
         tpl.page_count = page_count
         tpl.preview_images_json = json.dumps([str(p) for p in img_paths])
+        tpl.analysis_status = "pending"
+        tpl.analysis_progress = 100
+        tpl.analysis_message = "Uploaded and ready to analyze"
+        db.commit()
+
+        log_activity(
+            db,
+            user_id,
+            "template_uploaded",
+            "template",
+            tpl.id,
+            f"Uploaded template: {tpl.name}",
+            f"{tpl.file_format.upper()} • {tpl.page_count} page(s)",
+        )
     except Exception as exc:
+        tpl = db.query(Template).filter(Template.id == template_id).first()
+        if tpl:
+            tpl.analysis_status = "failed"
+            tpl.analysis_progress = 0
+            tpl.analysis_message = f"Failed to process uploaded document: {exc}"
+            db.commit()
+    finally:
+        db.close()
+
+
+@router.post("/upload", response_model=TemplateOut)
+async def upload_template(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    filename = file.filename or "template.pdf"
+    ext = Path(filename).suffix.lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Unsupported file format. Please upload PDF, DOCX, or DOC.")
+
+    tpl = Template(
+        user_id=current_user.id,
+        name=Path(filename).stem,
+        original_filename=filename,
+        file_format=ext.lstrip("."),
+        file_path="",
+        analysis_status="processing",
+        analysis_progress=10,
+        analysis_message="File uploaded. Preparing page previews...",
+    )
+    db.add(tpl)
+    db.flush()
+
+    tpl_dir = TEMPLATES_DIR / tpl.id
+    tpl_dir.mkdir(parents=True, exist_ok=True)
+    orig_path = tpl_dir / f"original{ext}"
+
+    content_bytes = await file.read()
+    if not content_bytes:
         shutil.rmtree(tpl_dir, ignore_errors=True)
         db.rollback()
-        raise HTTPException(status_code=400, detail=f"Failed to process uploaded document: {exc}")
+        raise HTTPException(status_code=400, detail="Uploaded file is empty")
+    orig_path.write_bytes(content_bytes)
 
+    tpl.file_path = str(orig_path)
+    tpl.file_size = len(content_bytes)
     db.commit()
     db.refresh(tpl)
-    log_activity(
-        db,
-        current_user.id,
-        "template_uploaded",
-        "template",
-        tpl.id,
-        f"Uploaded template: {tpl.name}",
-        f"{tpl.file_format.upper()} • {tpl.page_count} page(s)",
-    )
+
+    background_tasks.add_task(_process_uploaded_template_job, tpl.id, current_user.id, ext)
     return _to_template_out(tpl)
 
 

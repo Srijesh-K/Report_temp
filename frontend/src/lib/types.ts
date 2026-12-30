@@ -127,7 +127,7 @@ export interface Template {
   file_size: number;
   page_count: number;
   preview_urls: string[];
-  analysis_status: "pending" | "analyzing" | "analyzed" | "confirmed" | "failed";
+  analysis_status: "processing" | "pending" | "analyzing" | "analyzed" | "confirmed" | "failed";
   analysis_progress: number;
   analysis_message: string;
   analysis: TemplateAnalysis;
