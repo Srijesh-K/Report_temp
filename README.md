@@ -37,3 +37,10 @@ npm run dev
 ```
 
 Open `http://localhost:3000`.
+
+## Deploying to Production (Vercel + Backend)
+
+1. **Backend (`backend/Dockerfile` / `render.yaml`)**: Deploy the FastAPI service (which includes LibreOffice headless for DOCX/DOC → PDF conversion) on Render, Railway, or Fly.io.
+2. **Frontend (Vercel)**:
+   - Root `vercel.json` builds `frontend/` automatically (or set **Root Directory** = `frontend` in Vercel Project Settings).
+   - Set **`BACKEND_URL`** in Vercel Environment Variables to your deployed FastAPI URL (e.g., `https://reportforge-ai-backend.onrender.com`).

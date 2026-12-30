@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: reportforge-ai-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: DEFAULT_AI_PROVIDER
+        value: gemini
+      - key: DEFAULT_GEMINI_MODEL
+        value: gemini-3.5-flash
+      - key: CORS_ORIGINS
+        value: https://report-temp.vercel.app,http://localhost:3000

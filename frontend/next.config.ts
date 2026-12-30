@@ -7,7 +7,15 @@ const nextConfig: NextConfig = {
     proxyTimeout: 300000,
   },
   async rewrites() {
-    const backendUrl = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+    const rawBackend = process.env.BACKEND_URL?.trim();
+    const backendUrl = rawBackend
+      ? rawBackend.replace(/\/+$/, "")
+      : process.env.NODE_ENV !== "production"
+      ? "http://127.0.0.1:8000"
+      : "";
+    if (!backendUrl) {
+      return [];
+    }
     return [
       {
         source: "/api/:path*",
