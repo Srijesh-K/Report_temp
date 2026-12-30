@@ -41,7 +41,7 @@ FERNET_KEY = base64.urlsafe_b64encode(_digest)
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{(BASE_DIR / 'reportforge.db').as_posix()}")
 
 DEFAULT_AI_PROVIDER = os.getenv("DEFAULT_AI_PROVIDER", "gemini")
-DEFAULT_GEMINI_MODEL = os.getenv("DEFAULT_GEMINI_MODEL", "gemini-2.5-flash")
+DEFAULT_GEMINI_MODEL = os.getenv("DEFAULT_GEMINI_MODEL", "gemini-3.5-flash")
 DEFAULT_OPENAI_MODEL = os.getenv("DEFAULT_OPENAI_MODEL", "gpt-4o-mini")
 ENV_GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 ENV_OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()

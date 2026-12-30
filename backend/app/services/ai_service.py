@@ -30,7 +30,7 @@ def resolve_ai_credentials(db: Session, user_id: str) -> Tuple[str, str, str]:
             )
         return "openai", model, key
 
-    model = (settings.gemini_model if settings else DEFAULT_GEMINI_MODEL) or "gemini-2.5-flash"
+    model = (settings.gemini_model if settings else DEFAULT_GEMINI_MODEL) or "gemini-3.5-flash"
     key = decrypt_secret(settings.encrypted_gemini_key) if settings and settings.encrypted_gemini_key else ENV_GEMINI_API_KEY
     if not key:
         raise AIConfigurationError(

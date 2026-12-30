@@ -35,7 +35,7 @@ class UserSettings(Base):
     id = Column(String(36), primary_key=True, default=new_uuid)
     user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
     ai_provider = Column(String(32), default="gemini", nullable=False)
-    gemini_model = Column(String(128), default="gemini-2.5-flash", nullable=False)
+    gemini_model = Column(String(128), default="gemini-3.5-flash", nullable=False)
     openai_model = Column(String(128), default="gpt-4o-mini", nullable=False)
     encrypted_gemini_key = Column(Text, default="", nullable=False)
     encrypted_openai_key = Column(Text, default="", nullable=False)

@@ -13,7 +13,7 @@ interface SettingsTabProps {
 export default function SettingsTab({ user, onUpdated }: SettingsTabProps) {
   const [settings, setSettings] = useState<SettingsData | null>(null);
   const [provider, setProvider] = useState<"gemini" | "openai">("gemini");
-  const [geminiModel, setGeminiModel] = useState("gemini-2.5-flash");
+  const [geminiModel, setGeminiModel] = useState("gemini-3.5-flash");
   const [openaiModel, setOpenaiModel] = useState("gpt-4o-mini");
   const [geminiKeyInput, setGeminiKeyInput] = useState("");
   const [openaiKeyInput, setOpenaiKeyInput] = useState("");
@@ -175,10 +175,10 @@ export default function SettingsTab({ user, onUpdated }: SettingsTabProps) {
               type="text"
               value={geminiModel}
               onChange={(e) => setGeminiModel(e.target.value)}
-              placeholder="gemini-2.5-flash"
+              placeholder="gemini-3.5-flash"
               className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:bg-white"
             />
-            <p className="mt-1 text-[11px] text-slate-400">e.g. gemini-2.5-flash, gemini-2.5-pro</p>
+            <p className="mt-1 text-[11px] text-slate-400">e.g. gemini-3.5-flash, gemini-3.5-flash-lite, gemini-flash-latest</p>
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
