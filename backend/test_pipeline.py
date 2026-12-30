@@ -201,6 +201,29 @@ def run_tests() -> None:
         ov = client.get("/api/dashboard/overview", headers=headers)
         assert ov.status_code == 200 and ov.json()["stats"]["total_templates"] >= 1
 
+        # Verify downloading a report with empty output_pdf_path returns 404 (not 500)
+        from app.database import SessionLocal
+        from app.models import Report
+        db = SessionLocal()
+        try:
+            me = client.get("/api/auth/me", headers=headers).json()
+            failed_rep = Report(
+                user_id=me["id"],
+                template_id=tpl_id,
+                template_name="Confirmed Ref",
+                title="Failed Report Check",
+                status="failed",
+                error_message="Test error",
+            )
+            db.add(failed_rep)
+            db.commit()
+            db.refresh(failed_rep)
+            dl_fail = client.get(f"/api/reports/{failed_rep.id}/download/pdf", headers=headers)
+            assert dl_fail.status_code == 404, f"Expected 404, got {dl_fail.status_code}"
+            client.delete(f"/api/reports/{failed_rep.id}", headers=headers)
+        finally:
+            db.close()
+
         # Clean up test template
         del_res = client.delete(f"/api/templates/{tpl_id}", headers=headers)
         assert del_res.status_code == 200

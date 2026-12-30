@@ -106,8 +106,18 @@ export default function CreateReportWizard({
   useEffect(() => {
     if (initialReport) {
       setReport(initialReport);
+      setTitle(initialReport.title || "");
+      setTopic(initialReport.topic || "");
+      setAuthorDetails(initialReport.author_details || "");
+      setOrganizationDetails(initialReport.organization_details || "");
+      setRawNotes(initialReport.raw_notes || "");
+      setAdditionalInstructions(initialReport.additional_instructions || "");
       syncReportEditor(initialReport);
-      setStep(initialReport.status === "generating" ? 4 : initialStep || 5);
+      setStep(
+        initialReport.status === "generating" || initialReport.status === "failed"
+          ? 4
+          : initialStep || 5
+      );
       const matchedTpl = savedTemplates.find((t) => t.id === initialReport.template_id) || null;
       if (matchedTpl) setTemplate(matchedTpl);
     } else if (initialTemplate) {

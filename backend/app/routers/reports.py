@@ -386,8 +386,9 @@ def get_report_page_image(
     images = json.loads(report.preview_images_json or "[]")
     if page_num < 1 or page_num > len(images):
         raise HTTPException(status_code=404, detail="Page preview not found")
-    img_path = Path(images[page_num - 1])
-    if not img_path.exists():
+    raw_img = images[page_num - 1]
+    img_path = Path(raw_img) if raw_img else None
+    if not img_path or not img_path.is_file():
         raise HTTPException(status_code=404, detail="Page preview missing")
     return FileResponse(str(img_path), media_type="image/png")
 
@@ -406,9 +407,13 @@ def download_report(
     if fmt_clean not in ("docx", "pdf"):
         raise HTTPException(status_code=400, detail="Unsupported export format")
 
-    file_path = Path(report.output_docx_path if fmt_clean == "docx" else report.output_pdf_path)
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail=f"{fmt_clean.upper()} file not generated yet")
+    raw_path = report.output_docx_path if fmt_clean == "docx" else report.output_pdf_path
+    file_path = Path(raw_path) if raw_path else None
+    if not file_path or not file_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail=report.error_message or f"{fmt_clean.upper()} file has not been generated yet",
+        )
 
     safe_title = "".join(c if c.isalnum() or c in (" ", "-", "_") else "_" for c in report.title).strip() or "report"
     media_type = (

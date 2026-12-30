@@ -126,7 +126,7 @@ export default function DashboardPage() {
     const matchedTpl = templates.find((t) => t.id === rep.template_id) || null;
     setWizardTemplate(matchedTpl);
     setWizardReport(rep);
-    setWizardStep(rep.status === "generating" ? 4 : 5);
+    setWizardStep(rep.status === "generating" || rep.status === "failed" ? 4 : 5);
     setWizardKey((k) => k + 1);
     setActiveTab("create");
   };

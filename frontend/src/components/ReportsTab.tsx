@@ -96,9 +96,14 @@ export default function ReportsTab({
                     <button
                       type="button"
                       onClick={() => onOpenReport(rep)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                      className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                        rep.status === "failed"
+                          ? "bg-amber-50 text-amber-700 hover:bg-amber-100"
+                          : "bg-blue-50 text-blue-700 hover:bg-blue-100"
+                      }`}
                     >
-                      <Edit3 className="h-3.5 w-3.5" /> Preview & Edit
+                      <Edit3 className="h-3.5 w-3.5" />
+                      {rep.status === "failed" ? "View Error & Retry" : "Preview & Edit"}
                     </button>
                     {rep.has_docx && (
                       <a

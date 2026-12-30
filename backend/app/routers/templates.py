@@ -251,8 +251,9 @@ def get_template_page_image(
     images = json.loads(tpl.preview_images_json or "[]")
     if page_num < 1 or page_num > len(images):
         raise HTTPException(status_code=404, detail="Preview page not found")
-    img_path = Path(images[page_num - 1])
-    if not img_path.exists():
+    raw_img = images[page_num - 1]
+    img_path = Path(raw_img) if raw_img else None
+    if not img_path or not img_path.is_file():
         raise HTTPException(status_code=404, detail="Preview file missing")
     return FileResponse(str(img_path), media_type="image/png")
 
